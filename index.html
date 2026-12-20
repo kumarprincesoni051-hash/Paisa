@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Mera Paisa</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="Mera Paisa is a personal money tracker. You add income when money comes in and expenses when you spend, choosing a category like food or travel. It shows balance, where money went by category, and a history list. Similar to an expense manager or daily budget app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--card:#fff;--tx:#1a1d21;--mut:#6b7280;--in:#16a34a;--out:#dc2626;--ac:#2563eb;--bd:#e5e7eb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111317;--card:#1c1f26;--tx:#f1f2f4;--mut:#9aa1ad;--in:#4ade80;--out:#f87171;--ac:#60a5fa;--bd:#2c303a}}
+:root[data-theme="dark"]{--bg:#111317;--card:#1c1f26;--tx:#f1f2f4;--mut:#9aa1ad;--in:#4ade80;--out:#f87171;--ac:#60a5fa;--bd:#2c303a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:480px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:14px}
+h1{font-size:20px;margin:4px 0 14px}
+h2{font-size:15px;margin:0 0 10px}
+.bal{font-size:34px;font-weight:700;margin:4px 0}
+.row{display:flex;gap:10px}
+.row>div{flex:1}
+.mut{color:var(--mut);font-size:13px}
+.in{color:var(--in)}.out{color:var(--out)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:12px;border-radius:12px;border:2px solid var(--bd);background:none;color:var(--tx);font-size:16px;font-weight:600}
+.tabs button.on.i{border-color:var(--in);color:var(--in)}
+.tabs button.on.o{border-color:var(--out);color:var(--out)}
+input,select{width:100%;padding:13px;margin-bottom:10px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:16px}
+.go{width:100%;padding:14px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-size:17px;font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--bd);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--out)}
+.cat{margin-bottom:10px}
+.cat div{display:flex;justify-content:space-between;font-size:15px}
+.tx{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--bd)}
+.tx:first-of-type{border-top:0}
+.tx b{font-size:16px}
+.del{background:none;border:0;color:var(--mut);font-size:18px;padding:6px 10px}
+.empty{color:var(--mut);text-align:center;padding:14px}
+</style>
+</head>
+<body>
+<h1>💰 Mera Paisa</h1>
+
+<div class="card">
+  <div class="mut">Abhi ka Balance</div>
+  <div class="bal" id="bal">₹0</div>
+  <div class="row">
+    <div><div class="mut">Total aaya</div><b class="in" id="ti">₹0</b></div>
+    <div><div class="mut">Total gaya</div><b class="out" id="to">₹0</b></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="tabs">
+    <button id="bi" class="i on" onclick="setType('in')">＋ Paisa Aaya</button>
+    <button id="bo" class="o" onclick="setType('out')">− Kharcha</button>
+  </div>
+  <input id="amt" type="number" inputmode="decimal" placeholder="Kitne rupaye? ₹">
+  <select id="cat"></select>
+  <input id="note" type="text" placeholder="Note (jaise: chai, auto, salary)">
+  <input id="date" type="date">
+  <button class="go" onclick="add()">Save karo</button>
+</div>
+
+<div class="card">
+  <h2>Is mahine paisa kaha gaya</h2>
+  <div id="sum"></div>
+</div>
+
+<div class="card">
+  <h2>History</h2>
+  <div id="list"></div>
+</div>
+
+<script>
+var CATS={in:["Salary / Kamai","Daily kamai","Udhaar wapas","Gift","Other"],
+out:["Khana-Peena","Travel / Petrol","Bill / Recharge","Shopping","Ghar / Kiraya","Dawai / Health","Udhaar diya","Chai / Nashta","Other"]};
+var type="in",data=[];
+try{data=JSON.parse(localStorage.getItem("paisa")||"[]")}catch(e){data=[]}
+function save(){try{localStorage.setItem("paisa",JSON.stringify(data))}catch(e){}}
+function inr(n){return "₹"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:2})}
+function today(){var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
+function setType(t){type=t;
+document.getElementById("bi").className="i"+(t=="in"?" on":"");
+document.getElementById("bo").className="o"+(t=="out"?" on":"");
+document.getElementById("cat").innerHTML=CATS[t].map(function(c){return "<option>"+c+"</option>"}).join("")}
+function add(){
+var a=parseFloat(document.getElementById("amt").value);
+if(!a||a<=0){document.getElementById("amt").focus();return}
+data.unshift({id:Date.now(),t:type,a:a,c:document.getElementById("cat").value,n:document.getElementById("note").value.trim(),d:document.getElementById("date").value||today()});
+data.sort(function(x,y){return y.d.localeCompare(x.d)||y.id-x.id});
+save();document.getElementById("amt").value="";document.getElementById("note").value="";render()}
+function del(id){data=data.filter(function(x){return x.id!==id});save();render()}
+function render(){
+var ti=0,to=0,m=today().slice(0,7),cm={},mt=0;
+data.forEach(function(x){if(x.t=="in")ti+=x.a;else{to+=x.a;if(x.d.slice(0,7)==m){cm[x.c]=(cm[x.c]||0)+x.a;mt+=x.a}}});
+document.getElementById("ti").textContent=inr(ti);
+document.getElementById("to").textContent=inr(to);
+var b=document.getElementById("bal");b.textContent=inr(ti-to);b.className="bal "+(ti-to<0?"out":"");
+var keys=Object.keys(cm).sort(function(a,b){return cm[b]-cm[a]});
+document.getElementById("sum").innerHTML=keys.length?keys.map(function(k){var p=Math.round(cm[k]/mt*100);
+return '<div class="cat"><div><span>'+k+'</span><b>'+inr(cm[k])+' ('+p+'%)</b></div><div class="bar"><i style="width:'+p+'%"></i></div></div>'}).join("")+'<div class="mut">Is mahine total kharcha: '+inr(mt)+'</div>':'<div class="empty">Abhi koi kharcha nahi likha</div>';
+document.getElementById("list").innerHTML=data.length?data.map(function(x){
+var dt=x.d.split("-").reverse().join("/");
+return '<div class="tx"><div><b>'+esc(x.c)+'</b><div class="mut">'+esc(x.n||"")+(x.n?" · ":"")+dt+'</div></div><div><b class="'+x.t+'">'+(x.t=="in"?"+":"−")+inr(x.a)+'</b><button class="del" onclick="del('+x.id+')">✕</button></div></div>'}).join(""):'<div class="empty">Pehla paisa add karo 👆</div>'}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+document.getElementById("date").value=today();
+setType("in");render();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+</script>
+</body>
+</html>
